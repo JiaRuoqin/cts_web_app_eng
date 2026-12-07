@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTS Concentration Prediction System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='layout2') }}">
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <h1>CTS Plate Vision</h1>
+        <p>Fluorescent well detection and concentration prediction</p>
+      </div>
+      <button id="figure-view" class="figure-button" type="button" aria-pressed="false">Figure view</button>
+    </header>
+    <div class="statusbar glass" role="status">
+      <div><span class="online"></span><strong>System online</strong></div>
+      <div class="counts">
+        <div>Model: <strong id="current-matrix">Water</strong></div>
+        <div>Detected: <strong id="total-wells">0/36</strong></div>
+        <div>Selected: <strong id="selected-wells">0</strong></div>
+      </div>
+    </div>
+    <main>
+      <div class="layout">
+        <div class="stack">
+          <section class="glass panel upload-panel" aria-labelledby="upload-title">
+            <h2 id="upload-title">Upload image</h2>
+            <form id="upload-form">
+              <label class="form-label" for="matrix">Sample matrix</label>
+              <select id="matrix" name="matrix">
+                <option value="water">Water · ExtraTrees</option>
+                <option value="serum">Bovine serum · ExtraTrees</option>
+              </select>
+              <label class="dropzone" id="dropzone" for="photo">
+                <span class="upload-icon" aria-hidden="true">▧</span>
+                <strong>Click or drop image</strong>
+                <span id="file-state" class="file-state">JPEG or PNG</span>
+                <input id="photo" class="file-input" name="file" type="file" accept="image/jpeg,image/png" aria-label="Choose a plate image">
+              </label>
+              <button id="detect-button" class="button blue" type="submit">Detect wells</button>
+              <details class="advanced">
+                <summary>Image options</summary>
+                <label class="form-label" for="orientation">Orientation</label>
+                <select id="orientation" name="orientation">
+                  <option value="auto">Auto portrait</option>
+                  <option value="exif">Apply EXIF orientation</option>
+                  <option value="raw">Use raw pixels</option>
+                </select>
+              </details>
+            </form>
+          </section>
+          <section class="glass panel control-panel" aria-labelledby="control-title">
+            <h2 id="control-title">Control panel</h2>
+            <button id="select-all" class="button green" type="button" disabled>Select all</button>
+            <button id="clear" class="button gray" type="button" disabled>Clear selection</button>
+            <button id="predict" class="button purple" type="button" disabled>Predict concentration</button>
+            <button id="download" class="button teal" type="button" disabled>Download CSV</button>
+          </section>
+        </div>
+        <section class="glass panel preview-panel" aria-labelledby="preview-title">
+          <div class="preview-head"><h2 id="preview-title">Plate review</h2><span class="preview-hint">Rightmost column: wells 1–6</span></div>
+          <div id="empty-preview" class="preview-empty">Upload a plate image.</div>
+          <div id="plate" class="plate" hidden>
+            <img id="plate-image" alt="Detected 96-well plate">
+            <div id="boxes" class="boxes" aria-hidden="true"></div>
+            <div id="markers" class="markers"></div>
+          </div>
+          <a id="download-review" class="button teal download-review" hidden>Download detection image</a>
+          <p id="message" class="message" aria-live="polite">Select an image.</p>
+        </section>
+      </div>
+      <section id="results" class="glass panel results" hidden aria-labelledby="results-title">
+        <div class="section-head"><h2 id="results-title">Prediction results</h2><span id="result-count" class="section-meta"></span></div>
+        <div class="result-layout">
+          <div id="result-focus" class="result-focus" aria-live="polite"></div>
+          <div class="result-table-wrap">
+            <table class="result-table">
+              <thead><tr><th scope="col">Well</th><th scope="col">Predicted (µM)</th><th scope="col">Detection score</th></tr></thead>
+              <tbody id="result-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <details class="feature-details"><summary>16 color features for focused well</summary><div id="feature-list" class="feature-list"></div></details>
+      </section>
+      <section id="analysis" class="analysis" hidden aria-labelledby="analysis-title">
+        <div class="section-head"><h2 id="analysis-title">Plate analysis</h2><span class="section-meta">Predicted wells only · µM</span></div>
+        <div class="chart-grid">
+          <section class="chart-card" aria-labelledby="map-title">
+            <div class="chart-heading"><h3 id="map-title">36-well concentration map</h3><button class="chart-export" data-chart="map" type="button">Save SVG</button></div>
+            <div id="map-chart" class="chart" role="img" aria-label="Predicted concentration mapped to 36 fluorescent wells"></div>
+            <div class="mobile-scale"><span>0 µM</span><span class="scale-bar" aria-hidden="true"></span><span>555.55 µM</span></div>
+          </section>
+          <section class="chart-card" aria-labelledby="profile-title">
+            <div class="chart-heading"><h3 id="profile-title">Concentration by well</h3><button class="chart-export" data-chart="profile" type="button">Save SVG</button></div>
+            <div id="profile-chart" class="chart" role="img" aria-label="Predicted concentration by physical well number"></div>
+          </section>
+          <section class="chart-card feature-chart-card" aria-labelledby="feature-title">
+            <div class="chart-heading"><h3 id="feature-title">Color feature by well</h3><div class="feature-actions"><label for="feature-select">Feature</label><select id="feature-select"></select><button class="chart-export" data-chart="feature" type="button">Save SVG</button></div></div>
+            <div id="feature-chart" class="chart chart-short" role="img" aria-label="Selected color feature by physical well number"></div>
+          </section>
+        </div>
+      </section>
+      <section class="glass panel results history-panel" aria-labelledby="history-title">
+        <div class="history-head">
+          <h2 id="history-title">CSV history</h2>
+          <button id="history-refresh" class="history-refresh" type="button">Refresh list</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <p id="history-status" class="history-status" aria-live="polite">Loading saved files…</p>
+      </section>
+    </main>
+  </div>
+  <div id="loading" class="overlay" hidden>
+    <div class="overlay-box glass"><div class="spinner"></div><span id="loading-text">Processing photograph…</span></div>
+  </div>
+  <script src="{{ url_for('static', filename='vendor/echarts.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='layout2') }}" defer></script>
+</body>
+</html>
+

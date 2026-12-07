@@ -1,0 +1,41 @@
+# Python, tests, and local IDE state
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.idea/
+.venv/
+venv/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Raw measurements, local detector, trained artifacts, and generated results
+/uploads/
+/data/processed/
+/reports/
+/yolov5_master/
+*.pt
+*.pkl
+*.joblib
+
+# Prevent accidental reintroduction of historical local material
+/outputs/
+/project_utils/
+/static/
+/templates/
+/train_models/
+/run_legacy_web.py
+/myplot.png
+/requirements
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Local package-manager cache
+/clean/
